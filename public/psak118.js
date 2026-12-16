@@ -55,6 +55,8 @@
     const t = judul(k), l = t.toLowerCase();
     if (grp === 'ASET' && /^(nilai perolehan|harga perolehan)( aset tetap| aktiva tetap)?$/.test(l)) return 'Aset Tetap';
     if (grp === 'ASET' && /^akumulasi (penyusutan|depresiasi)$/.test(l)) return 'Akumulasi Penyusutan Aset Tetap';
+    // "Biaya Yang Masih Harus Dibayar" (juga "Biaya YMHD" / "Beban yang masih harus dibayar") = Beban Akrual
+    if (grp === 'LIABILITAS' && /^(biaya|beban) (yang masih harus dibayar|ymhd)$/.test(l)) return 'Beban Akrual';
     return t;
   };
   function neraca(rows, c) {

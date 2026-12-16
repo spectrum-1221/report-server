@@ -356,6 +356,7 @@ Pustaka disimpan di `public/vendor/` (MIT): `jspdf.umd.min.js` 4.2.1, `jspdf.plu
 - Judul **LAPORAN POSISI KEUANGAN** (tanpa "- PSAK 118"); judul kolom *Kode* / *Uraian* dikosongkan, hanya kolom tanggal yang berlabel.
 - Judul bagian, pos, dan baris *Jumlah …* memakai huruf besar di awal setiap kata (mis. *Aset Lancar*, *Jumlah Kas dan Setara Kas*). Kata tugas (dan, atau, yang, di, ke, dari, untuk, pada, atas, dengan) tetap huruf kecil.
 - Subklasifikasi *Nilai Perolehan* tampil sebagai **Aset Tetap**, dan *Akumulasi Penyusutan* sebagai **Akumulasi Penyusutan Aset Tetap**.
+- Subklasifikasi *Biaya Yang Masih Harus Dibayar* (juga *Biaya YMHD*) di liabilitas tampil sebagai **Beban Akrual**, begitu juga baris *Jumlah Beban Akrual* (v2.51.1).
 - Akun berkode awal 4–9 di klasifikasi neraca (mis. `9910-10100` Penghasilan Komprehensif Lain, `9910-10200` Pajak Terkait) diperlakukan sebagai akun laba rugi. Akun ini tidak tampil di neraca, ikut dihitung ke laba, dan tampil di Laporan Laba Rugi PSAK 118 sebagai Penghasilan Komprehensif Lain.
 - Baris hitungan *Saldo laba tahun-tahun sebelumnya* dan *Laba (rugi) tahun berjalan* dihapus. Angkanya kini masuk ke akunnya sendiri:
   - **Laba (Rugi) Tahun Berjalan** = laba rugi tahun berjalan saja, sama dengan *Laba (Rugi) Komprehensif* di laporan laba rugi.
