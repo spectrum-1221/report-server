@@ -393,3 +393,10 @@ Baris Laporan Arus Kas (PSAK 118) bisa disusun per database lewat **`config/cash
   - hutang leasing 2140 dan hutang kepada pemegang saham 2150-4 → Pendanaan
   - akun lain → *Beban operasional*
 - Server mengirim pemetaan untuk database yang dibuka saja (`GET /cfmap` dengan header `x-zahir-slug`). Folder `config/` ikut dibundel di Vercel, Docker, exe, dan desktop.
+
+### Revisi v2.52.1: pemetaan arus kas
+- Kode akun dicocokkan **tanpa tanda baca**. Kode dari database tersimpan polos (mis. `114010500`), sedangkan di pemetaan boleh ditulis berformat (`1140-10500`). Sebelumnya pola yang memakai tanda hubung tidak pernah cocok, sehingga akunnya jatuh ke baris penampung.
+- **Kas & setara kas** di `arus_kas_psak118` kini sama dengan pos *Kas dan Setara Kas* di neraca: akun `is_cash`, **atau** akun aset dengan subklasifikasi kas/bank/deposito/setara kas/giro. Mutasi deposito tidak lagi tampil sebagai aktivitas, dan kas awal/akhir sama dengan neraca. Query ini bertanda `auto_update`, jadi diperbarui otomatis saat database dibuka.
+- Pemetaan boleh berisi `labels` untuk mengganti teks baris total: `op`, `inv`, `fin`, `net`, `awal`, `akhir`.
+- PTEN: 6180-10400 *Beban Pajak PPh Badan Tahunan* dan 6180-10500 *Beban Pajak Tangguhan* masuk **Pengeluaran Kas atas Pajak**.
+- Pembanding bawaan arus kas = periode yang sama tahun lalu. Judul kolom untuk rentang lebih dari sebulan ditulis lengkap (mis. *1 Januari 2026 s/d 31 Oktober 2026*).

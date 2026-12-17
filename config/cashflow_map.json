@@ -1,13 +1,21 @@
 {
-  "_keterangan": "Pemetaan akun Laporan Arus Kas (PSAK 118) per database. Kunci 'slugs' = slug database (boleh '*'). 'lines' = baris laporan berurutan per aktivitas (section 1 = Operasi, 2 = Investasi, 3 = Pendanaan). 'akun' = awalan kode akun; awalan terpanjang yang cocok yang dipakai (kode lengkap = paling spesifik). Akun kas (is_cash) tidak ikut. Baris selalu tampil walau bernilai 0.",
+  "_keterangan": "Pemetaan akun Laporan Arus Kas (PSAK 118) per database. Kunci 'slugs' = slug database (boleh '*'). 'lines' = baris laporan berurutan per aktivitas (section 1 = Operasi, 2 = Investasi, 3 = Pendanaan). 'akun' = awalan kode akun; awalan terpanjang yang cocok yang dipakai (kode lengkap = paling spesifik). Akun kas & setara kas (is_cash, atau subklasifikasi kas/bank/deposito/setara kas seperti di neraca) tidak ikut. Baris selalu tampil walau bernilai 0. 'labels' (opsional) mengganti teks baris total: op, inv, fin, net, awal, akhir. Kode boleh ditulis dengan atau tanpa tanda baca.",
   "slugs": {
     "pten216794135-fb.zahironline.com": {
+      "labels": {
+        "op": "Kas bersih dari (untuk) aktivitas operasi",
+        "inv": "Kas bersih dari (untuk) aktivitas investasi",
+        "fin": "Kas bersih dari (untuk) aktivitas pendanaan",
+        "net": "Kenaikan (penurunan) bersih kas dan setara kas",
+        "awal": "Kas dan setara kas awal periode",
+        "akhir": "Kas dan setara kas akhir periode"
+      },
       "lines": [
         { "section": 1, "label": "Penerimaan Kas dari Pelanggan", "akun": ["1133", "1140-1", "1140-2", "4", "8110-10400"] },
         { "section": 1, "label": "Pengeluaran Kas kepada Pemasok", "akun": ["2110", "2120-0", "2125"] },
         { "section": 1, "label": "Pengeluaran Kas kepada Karyawan", "akun": ["6110"] },
         { "section": 1, "label": "Pembayaran Dividen", "akun": ["3130-10100", "3130-10200"] },
-        { "section": 1, "label": "Pengeluaran Kas atas Pajak", "akun": ["1180", "2120-1"] },
+        { "section": 1, "label": "Pengeluaran Kas atas Pajak", "akun": ["1180", "2120-1", "6180-10400", "6180-10500"] },
         { "section": 1, "label": "Beban operasional", "akun": ["1", "2", "5", "6", "7", "8", "9"] },
         { "section": 2, "label": "Bunga, dividen, dan penghasilan investasi diterima", "akun": ["8110-10100", "8110-10200"] },
         { "section": 2, "label": "Perolehan (pelepasan) aset hak guna", "akun": ["1201"] },

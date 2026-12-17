@@ -138,7 +138,7 @@
   }
   const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const tgl = s => { const t = D(s); return t ? `${t.getUTCDate()} ${BLN[t.getUTCMonth()]} ${t.getUTCFullYear()}` : str(s); };
-  const perLabel = (d1, d2) => { const a = D(d1), b = D(d2); return a && b && a.getUTCDate() === 1 && isMonthEnd(b) ? tgl(d2) : `${tgl(d1)} s/d ${tgl(d2)}`; };
+  const perLabel = (d1, d2) => { const a = D(d1), b = D(d2); return a && b && a.getUTCDate() === 1 && isMonthEnd(b) && a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear() ? tgl(d2) : `${tgl(d1)} s/d ${tgl(d2)}`; };   // satu bulan penuh = tanggal akhir; lebih dari sebulan = rentang
 
   // Laporan arus kas (format: penerimaan pelanggan / pajak / beban operasional / dividen; investasi per jenis aset & akun; pendanaan per akun)
   // pembanding: c.cmp === 'tahun' → kolom tahun lalu dari query yang sama; selain itu baris periode sebelumnya (__q 'p') dari pengambilan kedua
@@ -148,9 +148,11 @@
   function cfRemap(rows, map) {
     const lines = (map && Array.isArray(map.lines) ? map.lines : []).map((l, i) => ({ sec: num(l.section) || 1, label: str(l.label), urut: i + 1, akun: (l.akun || []).map(String) }));
     if (!lines.length) return null;
-    const pats = []; for (const l of lines) for (const p of l.akun) pats.push([p, l]);
+    // kode akun dari database tanpa tanda baca (114010500), di pemetaan boleh berformat (1140-10500): dicocokkan tanpa tanda baca
+    const nk = s => str(s).replace(/[^0-9a-z]/gi, '').toLowerCase();
+    const pats = []; for (const l of lines) for (const p of l.akun) if (nk(p)) pats.push([nk(p), l]);
     pats.sort((a, b) => b[0].length - a[0].length);
-    const find = k => { for (const [p, l] of pats) if (k.startsWith(p)) return l; return null; };
+    const find = k => { k = nk(k); for (const [p, l] of pats) if (k.startsWith(p)) return l; return null; };
     const set = (r, l) => ({ ...r, section_urut: l.sec, section: SEC[l.sec] || '', blok_urut: l.urut, uraian: l.label });
     const out = [];
     for (const r of rows) {
@@ -187,7 +189,8 @@
     rows = keep(rows, c, r => num(r.section_urut) >= 9 || r.tetap === 'Y' || nz(r));
     const out = []; const kas = rows.find(r => r.kas_akhir_ini != null) || {};
     const data = rows.filter(r => num(r.section_urut) < 9);
-    const TOT = { 1: 'Kas Neto dari Aktivitas Operasi', 2: 'Kas Bersih Digunakan Untuk Aktivitas Investasi', 3: 'Kas Bersih Digunakan Untuk Aktivitas Pendanaan' };
+    const LB = (c.cfMap && c.cfMap.labels) || {};   // teks baris total dari pemetaan per database (opsional)
+    const TOT = { 1: LB.op || 'Kas Neto dari Aktivitas Operasi', 2: LB.inv || 'Kas Bersih Digunakan Untuk Aktivitas Investasi', 3: LB.fin || 'Kas Bersih Digunakan Untuk Aktivitas Pendanaan' };
     for (const s of groups(data, r => str(r.section))) {
       out.push({ t: 'h1', lvl: 0, label: s.k });
       for (const u of groups(s.rows, r => str(r.uraian))) {
@@ -199,9 +202,9 @@
     }
     const net = two(data), akhir = [num(kas.kas_akhir_ini), num(kas.kas_akhir_lalu)];
     const bulan = (() => { const a = D(c.d1), b = D(c.d2); return a && b && a.getUTCDate() === 1 && isMonthEnd(b) && a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear(); })();
-    out.push({ t: 'tot', lvl: 0, label: 'Kenaikan (Penurunan) Bersih Kas Dan Setara Kas', vals: net }, { t: 'blank' },
-      { t: 'item', lvl: 0, label: bulan ? 'Kas Dan Setara Kas Awal Bulan' : 'Kas Dan Setara Kas Awal Periode', vals: akhir.map((x, i) => Math.round((x - net[i]) * 100) / 100 || 0), b: true }, { t: 'blank' },
-      { t: 'gt', lvl: 0, label: bulan ? 'KAS DAN SETARA KAS AKHIR BULAN LAPORAN' : 'KAS DAN SETARA KAS AKHIR PERIODE LAPORAN', vals: akhir });
+    out.push({ t: 'tot', lvl: 0, label: LB.net || 'Kenaikan (Penurunan) Bersih Kas Dan Setara Kas', vals: net }, { t: 'blank' },
+      { t: 'item', lvl: 0, label: LB.awal || (bulan ? 'Kas Dan Setara Kas Awal Bulan' : 'Kas Dan Setara Kas Awal Periode'), vals: akhir.map((x, i) => Math.round((x - net[i]) * 100) / 100 || 0), b: true }, { t: 'blank' },
+      { t: 'gt', lvl: 0, label: LB.akhir || (bulan ? 'KAS DAN SETARA KAS AKHIR BULAN LAPORAN' : 'KAS DAN SETARA KAS AKHIR PERIODE LAPORAN'), vals: akhir });
     const pp = prevPeriod(c.d1, c.d2);
     const cols = usePrev && pp ? COLS(perLabel(c.d1, c.d2), perLabel(pp.d1, pp.d2)) : COLS(perLabel(c.d1, c.d2), perLabel(prev(c.d1), prev(c.d2)));
     return { cols, rows: out };
@@ -255,7 +258,7 @@
     neraca118: { build: neraca, title: 'LAPORAN POSISI KEUANGAN', per: 'asof', cls: 'p118', toggle: true, zero: true, cmp: true, cmpDef: 'tahun' , noCmp: true },
     lr118: { build: labaRugi, title: 'LAPORAN LABA RUGI', per: 'range', cls: 'p118', toggle: true, zero: true, cmp: true, cmpDef: 'tahun' , noCmp: true },
     ekuitas118: { build: ekuitas, title: 'LAPORAN PERUBAHAN EKUITAS - PSAK 118', per: 'range', cls: 'p118', toggle: true, zero: true },
-    arus118: { build: arusKas, title: 'LAPORAN ARUS KAS', sub: '( Disajikan Dalam Rupiah Penuh )', rupiah: true, per: 'range', cls: 'p118', toggle: true, zero: true, cmp: true , noCmp: true },
+    arus118: { build: arusKas, title: 'LAPORAN ARUS KAS', sub: '( Disajikan Dalam Rupiah Penuh )', rupiah: true, per: 'range', cls: 'p118', toggle: true, zero: true, cmp: true, cmpDef: 'tahun', noCmp: true },   // pembanding bawaan: periode yang sama tahun lalu
     calk118: { build: calk, title: 'CATATAN ATAS LAPORAN KEUANGAN - PSAK 118', per: 'range', cls: 'p118', toggle: true, zero: true , noCmp: true },
   };
   if (P109 && P109.KINDS) Object.assign(P109.KINDS, KINDS);
