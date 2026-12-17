@@ -7,9 +7,9 @@ const outName = os === 'win' ? 'ZahirInsight.exe' : 'zahir-insight'; const out =
 fs.rmSync(stage, { recursive: true, force: true }); fs.mkdirSync(stage, { recursive: true });
 fs.writeFileSync(path.join(stage, 'build-id.json'), JSON.stringify({ id: new Date().toISOString().slice(0, 16).replace('T', ' ') }));
 for (const f of ['server.js', 'package.json', 'package-lock.json']) if (fs.existsSync(path.join(root, f))) fs.copyFileSync(path.join(root, f), path.join(stage, f));
-for (const d of ['public', 'custom_queries']) fs.cpSync(path.join(root, d), path.join(stage, d), { recursive: true });
+for (const d of ['public', 'custom_queries', 'config']) fs.cpSync(path.join(root, d), path.join(stage, d), { recursive: true });
 const pk = JSON.parse(fs.readFileSync(path.join(stage, 'package.json'), 'utf8'));
-pk.pkg = { assets: ['public/**/*', 'custom_queries/*.json', 'build-id.json', 'node_modules/**/*'] }; delete pk.devDependencies; delete pk.scripts;
+pk.pkg = { assets: ['public/**/*', 'custom_queries/*.json', 'config/*.json', 'build-id.json', 'node_modules/**/*'] }; delete pk.devDependencies; delete pk.scripts;
 fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify(pk, null, 2));
 console.log('> npm ci --omit=dev'); execSync('npm ci --omit=dev --ignore-scripts --no-audit --no-fund', { cwd: stage, stdio: 'inherit' });
 console.log('> pkg', target); fs.mkdirSync(path.dirname(out), { recursive: true });

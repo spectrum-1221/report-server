@@ -370,3 +370,26 @@ Pustaka disimpan di `public/vendor/` (MIT): `jspdf.umd.min.js` 4.2.1, `jspdf.plu
 - Setiap kategori tampil sebagai kartu dengan kepala berwarna, ikon, nama kategori, dan jumlah laporan, diikuti daftar laporannya.
 - Klik kepala kartu untuk menampilkan hanya kategori itu (lebar penuh). Tombol **‹ Semua kategori** mengembalikan tampilan ke semua kartu. Pilihan kategori tetap diingat saat kembali dari laporan, dan direset saat berganti perusahaan.
 - Warna dan ikon ditentukan dari nama kategori (`CAT_STYLE` di `public/index.html`): Buku Besar, Neraca Saldo, Jurnal, Penjualan, Persediaan, PSAK 109, dan PSAK 118. Kategori lain, termasuk kategori laporan buatan user, otomatis mendapat warna tetap dari daftar cadangan dan ikon dokumen.
+
+## Pemetaan akun Laporan Arus Kas PSAK 118 per database (v2.52)
+Baris Laporan Arus Kas (PSAK 118) bisa disusun per database lewat **`config/cashflow_map.json`** (ikut repo dan ter-deploy). Berkas `data/cashflow_map.json` di folder data server, bila ada, dipakai lebih dulu.
+
+```json
+{ "slugs": { "pten216794135-fb.zahironline.com": { "lines": [
+  { "section": 1, "label": "Penerimaan Kas dari Pelanggan", "akun": ["1133", "1140-1", "1140-2", "4", "8110-10400"] },
+  { "section": 1, "label": "Beban operasional", "akun": ["1", "2", "5", "6", "7", "8", "9"] },
+  { "section": 3, "label": "Setoran (penarikan) modal", "akun": ["3"] } ] } } }
+```
+- `section`: 1 = Operasi, 2 = Investasi, 3 = Pendanaan. Urutan `lines` = urutan baris di laporan. Semua baris selalu tampil, walaupun nilainya 0.
+- `akun`: awalan kode akun. Setiap akun non-kas masuk ke baris dengan **awalan terpanjang** yang cocok, jadi kode lengkap mengalahkan awalan pendek. Awalan satu digit (`"1"`, `"2"`, …) dipakai sebagai penampung akun yang belum disebut.
+- Nilai per akun sama seperti sebelumnya: kebalikan mutasi (kredit − debit) pada periode. Total, kas awal, dan kas akhir tidak berubah, hanya pengelompokannya.
+- Database tanpa pemetaan tetap memakai susunan bawaan dari custom query `arus_kas_psak118`.
+- Pemetaan PTEN mengikuti file *Arus Kas PSAK 118 14122026_v1.xlsx* (196 akun, termasuk akun yang semula ganda dan dipindah ke Operasi). Akun yang tidak tercantum di file diberi aturan per kelompok:
+  - aset tetap 1190/1175 → Investasi *Perolehan (pelepasan) aset tetap*
+  - 1210 → Investasi *aset tidak lancar lainnya*
+  - 1133 → Penerimaan Kas dari Pelanggan
+  - hutang usaha 2110 / AP 2120-0 / 2125 → Pengeluaran Kas kepada Pemasok
+  - 2120-108xx/109xx → Pengeluaran Kas atas Pajak
+  - hutang leasing 2140 dan hutang kepada pemegang saham 2150-4 → Pendanaan
+  - akun lain → *Beban operasional*
+- Server mengirim pemetaan untuk database yang dibuka saja (`GET /cfmap` dengan header `x-zahir-slug`). Folder `config/` ikut dibundel di Vercel, Docker, exe, dan desktop.

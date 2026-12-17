@@ -142,7 +142,34 @@
 
   // Laporan arus kas (format: penerimaan pelanggan / pajak / beban operasional / dividen; investasi per jenis aset & akun; pendanaan per akun)
   // pembanding: c.cmp === 'tahun' → kolom tahun lalu dari query yang sama; selain itu baris periode sebelumnya (__q 'p') dari pengambilan kedua
+  // Pemetaan akun per database (config/cashflow_map.json, lewat c.cfMap): setiap akun non-kas dipindah ke baris laporan
+  // menurut awalan kode akun terpanjang yang cocok; semua baris pemetaan selalu tampil (bernilai 0 bila tanpa mutasi).
+  const SEC = { 1: 'ARUS KAS DARI AKTIVITAS OPERASI', 2: 'ARUS KAS DARI AKTIVITAS INVESTASI', 3: 'ARUS KAS DARI AKTIVITAS PENDANAAN' };
+  function cfRemap(rows, map) {
+    const lines = (map && Array.isArray(map.lines) ? map.lines : []).map((l, i) => ({ sec: num(l.section) || 1, label: str(l.label), urut: i + 1, akun: (l.akun || []).map(String) }));
+    if (!lines.length) return null;
+    const pats = []; for (const l of lines) for (const p of l.akun) pats.push([p, l]);
+    pats.sort((a, b) => b[0].length - a[0].length);
+    const find = k => { for (const [p, l] of pats) if (k.startsWith(p)) return l; return null; };
+    const set = (r, l) => ({ ...r, section_urut: l.sec, section: SEC[l.sec] || '', blok_urut: l.urut, uraian: l.label });
+    const out = [];
+    for (const r of rows) {
+      if (r.tetap === 'Y') continue;                                        // baris tetap bawaan query diganti baris pemetaan
+      const l = r.akun_kode ? find(str(r.akun_kode)) : null;
+      out.push(l ? set(r, l) : r);
+    }
+    const kas = rows.find(r => r.kas_akhir_ini != null) || {};
+    for (const q of ['', 'p']) {                                            // baris tetap untuk periode ini & pengambilan pembanding (MoM)
+      if (q === 'p' && !rows.some(r => r.__q === 'p')) continue;
+      const k = rows.find(r => (r.__q || '') === q && r.kas_akhir_ini != null) || kas;
+      for (const l of lines) out.push({ ...set({}, l), akun_kode: '', akun_nama: '', nilai_ini: 0, nilai_lalu: 0, kas_akhir_ini: k.kas_akhir_ini, kas_akhir_lalu: k.kas_akhir_lalu, tetap: 'Y', __q: q || undefined });
+    }
+    return out;
+  }
+  const cfSort = rows => rows.map((r, i) => [r, i]).sort((x, y) => num(x[0].section_urut) - num(y[0].section_urut) || num(x[0].blok_urut) - num(y[0].blok_urut)
+    || (x[0].tetap === 'Y' ? 0 : 1) - (y[0].tetap === 'Y' ? 0 : 1) || str(x[0].akun_kode).localeCompare(str(y[0].akun_kode)) || x[1] - y[1]).map(x => x[0]);
   function arusKas(rows, c) {
+    const mapped = cfRemap(rows, c.cfMap); if (mapped) rows = mapped;
     const usePrev = c.cmp !== 'tahun' && rows.some(r => r.__q === 'p');
     if (usePrev) {
       const key = r => [r.section_urut, r.blok_urut, r.uraian, r.akun_kode, r.tetap].join('|');
@@ -156,6 +183,7 @@
       const sk = r => str(r.uraian === r.akun_nama ? r.akun_kode : r.uraian);   // akun investasi/pendanaan urut kode akun (sama dengan ORDER BY query)
       rows = merged.map((r, i) => [r, i]).sort((x, y) => { const a = o(x[0]), b = o(y[0]); return a[0] - b[0] || a[1] - b[1] || sk(x[0]).localeCompare(sk(y[0])) || x[1] - y[1]; }).map(x => x[0]);
     } else rows = rows.filter(r => r.__q !== 'p');
+    if (mapped) rows = cfSort(rows);
     rows = keep(rows, c, r => num(r.section_urut) >= 9 || r.tetap === 'Y' || nz(r));
     const out = []; const kas = rows.find(r => r.kas_akhir_ini != null) || {};
     const data = rows.filter(r => num(r.section_urut) < 9);

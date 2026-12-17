@@ -2248,9 +2248,15 @@ function pkShowReport(){
 /* ---------- PSAK 109: laporan dari custom query PSAK 109 (susunan grup & total di public/psak109.js) ---------- */
 const psakNum=(v,K)=>{ if(v==null||v==='') return ''; if(!K?.rupiah) return nfmt(2).format(+v); const n=Math.round(+v); return n===0?'-':n<0?'('+nfmt(0).format(-n)+')':nfmt(0).format(n); };   // K.rupiah: rupiah penuh, minus dalam kurung, nol = '-'
 function psakPeriod(kind,d1,d2){ const per=Psak109.KINDS[kind].per; return per==='asof'?`Per Tanggal : ${fmtDate(d2)}`:per==='all'?'Disajikan secara kumulatif - seluruh periode':`Periode : ${fmtDate(d1)} s/d ${fmtDate(d2)}`; }
+// pemetaan akun arus kas untuk database yang dibuka (null = pemetaan bawaan custom query); disimpan per slug selama sesi
+async function loadCfMap(){ const k=st.slug||''; if(st.cfMapFor===k) return st.cfMap; let m=null;
+  try{ const r=await fetch('/cfmap',{headers:headersData()}); const j=await r.json(); if(!r.ok) throw new Error(j.error||'HTTP '+r.status); m=j.map||null; }
+  catch(e){ toast('Pemetaan arus kas tidak terbaca ('+e.message+'); memakai pemetaan bawaan','err'); return null; }
+  st.cfMapFor=k; st.cfMap=m; return m; }
 async function renderPsak(rows,d1,d2){
   const r=st.report, kind=r.kind, K=Psak109.KINDS[kind]; const cmpSel=(st.psakCmpBy||{})[kind]||K.cmpDef||(K.cmp?'prev':'tahun');
-  const R=Psak109.build(kind,rows,{d1,d2,detail:!!st.psakDetail,zero:!!(K.zero&&st.psakZero),cmp:cmpSel});
+  const cfMap=kind==='arus118'?await loadCfMap():null;   // pemetaan akun arus kas per database (config/cashflow_map.json)
+  const R=Psak109.build(kind,rows,{d1,d2,detail:!!st.psakDetail,zero:!!(K.zero&&st.psakZero),cmp:cmpSel,cfMap});
   if(cmpSel==='none'&&K.noCmp) R.cols=R.cols.filter(c=>c.k!==1);   // tanpa pembanding: kolom kedua disembunyikan (layar & Excel)
   let fk=x=>x; try{ fk=tbRowOpts(await tbAccounts()).code; }catch{}
   for(const x of R.rows) if(x.kode) x.kodeF=fk(x.kode);

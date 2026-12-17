@@ -1,6 +1,6 @@
 {
   "name": "zahir-insight",
-  "version": "2.51.1",
+  "version": "2.52.0",
   "description": "Buku Besar viewer (Faktur Pajak & Invoice) - ambil data dari Zahir custom_queries API, render sendiri",
   "main": "desktop/main.js",
   "scripts": {
@@ -38,6 +38,7 @@
       "server.js",
       "public/**",
       "custom_queries/*.json",
+      "config/*.json",
       "package.json"
     ],
     "asar": true,

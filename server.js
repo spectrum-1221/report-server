@@ -479,6 +479,18 @@ function allowedCq(req, allow) {
   for (const r of loadReports(req)) if (allow.has(r.id)) for (const cq of [r.cq, r.cqTrx, r.cqSaldo]) if (cq) out.add(String(cq));
   return out;
 }
+// pemetaan akun Laporan Arus Kas (PSAK 118) per database: config/cashflow_map.json (ikut repo) atau data/cashflow_map.json (menimpa).
+// Hanya pemetaan untuk slug database yang sedang dibuka yang dikirim; pola slug boleh '*', yang terpanjang menang. null = pemetaan bawaan query.
+app.get('/cfmap', (req, res) => {
+  if (!requireLogin(req, res)) return;
+  const slug = (req.get('x-zahir-slug') || '').trim().toLowerCase();
+  for (const f of [path.join(DATA_DIR, 'cashflow_map.json'), path.join(__dirname, 'config', 'cashflow_map.json')]) {
+    let j; try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { if (e.code === 'ENOENT') continue; return res.status(500).json({ error: 'cashflow_map.json rusak: ' + e.message }); }
+    const hit = Object.keys(j.slugs || {}).filter(p => slug && globRe(p).test(slug)).sort((a, b) => b.length - a.length)[0];
+    return res.json({ map: hit ? j.slugs[hit] : null });
+  }
+  res.json({ map: null });
+});
 app.get('/access', (req, res) => { const a = allowedReports(req); const { error, source } = accessRules(); res.json(a ? { all: false, reports: [...a], error, source } : { all: true, source, slug: req.get('x-zahir-slug') || null }); });
 
 app.get('/reports', (req, res) => { if (!requireLogin(req, res)) return; const a = allowedReports(req); const list = loadReports(req); res.json(a ? list.filter(r => a.has(r.id)) : list); });
